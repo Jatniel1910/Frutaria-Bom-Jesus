@@ -1,0 +1,145 @@
+-- BOM FRUTARIA: cole tudo no SQL Editor do Supabase e execute uma vez.
+-- Pode ser executado de novo em atualizações: não apaga os dados.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists privado;
+
+-- Os dados ficam fechados. O app só chega neles pelas funções abaixo.
+create table if not exists privado.docs(
+  colecao text not null, id text not null, dados jsonb not null default '{}'::jsonb,
+  atualizado timestamptz not null default now(), primary key(colecao,id));
+alter table privado.docs enable row level security;
+revoke all on schema privado from public, anon, authenticated;
+revoke all on all tables in schema privado from public, anon, authenticated;
+
+-- Avisa os outros celulares que algo mudou, sem mostrar o conteúdo.
+create table if not exists public.pulso(colecao text primary key, vez bigint not null default 0);
+alter table public.pulso enable row level security;
+revoke all on public.pulso from anon, authenticated;
+grant select on public.pulso to authenticated;
+drop policy if exists pulso_ler on public.pulso;
+create policy pulso_ler on public.pulso for select to authenticated using (true);
+do $$ begin
+  if exists(select 1 from pg_publication where pubname='supabase_realtime')
+     and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='pulso')
+  then alter publication supabase_realtime add table public.pulso; end if;
+end $$;
+
+create or replace function privado.eu() returns text language sql stable set search_path='' as $$ select auth.uid()::text $$;
+create or replace function privado.adm(u text) returns boolean language sql stable set search_path='' as $$
+  select coalesce((select dados->>'admin'='true' or dados->>'dono'='true' from privado.docs where colecao='usuarios' and id=u),false) $$;
+create or replace function privado.dono(u text) returns boolean language sql stable set search_path='' as $$
+  select coalesce((select dados->>'dono'='true' from privado.docs where colecao='usuarios' and id=u),false) $$;
+create or replace function privado.papel(u text, f text) returns text language sql stable set search_path='' as $$
+  select coalesce((select dados->'f'->>f from privado.docs where colecao='acessos' and id=u),'') $$;
+create or replace function privado.algum(u text) returns boolean language sql stable set search_path='' as $$
+  select privado.adm(u) or exists(select 1 from unnest(array['f1','f2','f3','f4','f5']) f where privado.papel(u,f)<>'') $$;
+
+-- junta dois registros, campo por campo
+create or replace function privado.junta(a jsonb, b jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
+declare k text; v jsonb; r jsonb := coalesce(a,'{}'::jsonb);
+begin
+  for k,v in select * from jsonb_each(b) loop
+    if jsonb_typeof(v)='object' and jsonb_typeof(r->k)='object' then r := jsonb_set(r,array[k],privado.junta(r->k,v));
+    else r := r || jsonb_build_object(k,v); end if;
+  end loop; return r;
+end $$;
+
+-- separa "filiais/f2/dias" em filial e tipo
+create or replace function privado.parte(c text, out f text, out t text) language plpgsql immutable set search_path='' as $$
+declare m text[];
+begin
+  if c in ('itens','dias','lanc','despesas') then f:='f1'; t:=c; return; end if;
+  if c in ('empresas','acessos','usuarios') then f:=''; t:=c; return; end if;
+  m := regexp_match(c,'^filiais/(f[2-5])/(itens|dias|lanc|despesas)$');
+  if m is null then raise exception 'caminho invalido'; end if;
+  f:=m[1]; t:=m[2];
+end $$;
+
+create or replace function public.ler(c text) returns table(id text, dados jsonb) language plpgsql stable security definer set search_path='' as $$
+declare u text := privado.eu(); p record; a boolean; pp text;
+begin
+  if u is null then raise exception 'sem login'; end if;
+  select * into p from privado.parte(c); a := privado.adm(u);
+  if a then return query select d.id,d.dados from privado.docs d where d.colecao=c; return; end if;
+  if p.t in ('lanc','acessos') then return query select d.id,d.dados from privado.docs d where d.colecao=c and d.id=u; return; end if;
+  if p.t='usuarios' then return query select d.id,d.dados from privado.docs d where d.colecao=c and (d.id=u or privado.algum(u)); return; end if;
+  if p.t='empresas' then return query select d.id,d.dados from privado.docs d where d.colecao=c and privado.papel(u,d.id)<>''; return; end if;
+  if p.t='despesas' then return; end if;
+  pp := privado.papel(u,p.f); if pp='' then return; end if;
+  if p.t='dias' and pp in ('vendas','estoque') then -- estes perfis nem recebem os preços
+    return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,e.value-'v') from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
+  end if;
+  return query select d.id,d.dados from privado.docs d where d.colecao=c;
+end $$;
+
+create or replace function public.gravar(c text, i text, modo text, d jsonb) returns void language plpgsql security definer set search_path='' as $$
+declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; k text; x jsonb; o jsonb;
+begin
+  if u is null then raise exception 'sem login'; end if;
+  if i !~ '^[A-Za-z0-9_-]{1,120}$' then raise exception 'caminho invalido'; end if;
+  if modo not in ('set','update','delete') or (modo<>'delete' and jsonb_typeof(d) is distinct from 'object') then raise exception 'pedido invalido'; end if;
+  select * into p from privado.parte(c); a := privado.adm(u); pp := case when p.f<>'' then privado.papel(u,p.f) else '' end;
+  perform pg_advisory_xact_lock(hashtext(c||'/'||i));
+  select dados into velho from privado.docs where colecao=c and id=i;
+  if p.t='usuarios' then raise exception 'sem permissao';
+  elsif p.t='lanc' then -- venda: só a própria pessoa, nem o administrador muda a de outra
+    if i<>u or not (a or (pp in ('vendas','ambos') and exists(select 1 from privado.docs q where q.colecao='acessos' and q.id=u and q.dados->'l'->>p.f='true'))) then raise exception 'sem permissao'; end if;
+    if modo='delete' then raise exception 'sem permissao'; end if;
+  elsif p.t='acessos' then
+    if not a or i=u or privado.dono(i) then raise exception 'sem permissao'; end if;
+    if privado.adm(i) and not privado.dono(u) then raise exception 'sem permissao'; end if;
+  elsif p.t='dias' and not a then
+    if pp not in ('compras','vendas','ambos','resp') or modo='delete' or exists(select 1 from jsonb_object_keys(d) q where q<>'m') or jsonb_typeof(d->'m') is distinct from 'object' then raise exception 'sem permissao'; end if;
+    for k,x in select * from jsonb_each(d->'m') loop
+      o := velho->'m'->k;
+      if jsonb_typeof(x)<>'object' then raise exception 'sem permissao'; end if;
+      if pp='resp' and (o is null or o->>'t' not in ('c','p') or exists(select 1 from jsonb_object_keys(x) q where q<>'v')) then raise exception 'sem permissao'; end if;
+      if pp in ('vendas') and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
+      if pp='compras' and (coalesce(o->>'t','c') not in ('c','p') or coalesce(x->>'t',o->>'t','') not in ('c','p')) then raise exception 'sem permissao'; end if;
+      if pp='ambos' and coalesce(x->>'t',o->>'t','') not in ('s','c','p') then raise exception 'sem permissao'; end if;
+      if pp='ambos' and coalesce(o->>'t','s') not in ('s','c','p') then raise exception 'sem permissao'; end if;
+    end loop;
+  elsif not a then raise exception 'sem permissao'; end if;
+  if modo='delete' then delete from privado.docs where colecao=c and id=i;
+  else
+    if modo='update' and velho is null then raise exception 'nao existe'; end if;
+    novo := case when modo='update' or p.t in ('dias','lanc') then privado.junta(velho,d) else d end;
+    if pg_column_size(novo)>400000 then raise exception 'registro muito grande'; end if;
+    insert into privado.docs(colecao,id,dados) values(c,i,novo) on conflict(colecao,id) do update set dados=excluded.dados, atualizado=now();
+  end if;
+  insert into public.pulso values(c,1) on conflict(colecao) do update set vez=public.pulso.vez+1;
+end $$;
+
+-- só o dono escolhe outros administradores
+create or replace function public.definir_admin(alvo text, sim boolean) returns void language plpgsql security definer set search_path='' as $$
+begin
+  if privado.eu() is null or not privado.dono(privado.eu()) or privado.dono(alvo) then raise exception 'sem permissao'; end if;
+  update privado.docs set dados=dados||jsonb_build_object('admin',sim) where colecao='usuarios' and id=alvo;
+  insert into public.pulso values('usuarios',1) on conflict(colecao) do update set vez=public.pulso.vez+1;
+end $$;
+
+-- o dono pode criar uma senha nova para quem esqueceu
+create or replace function public.nova_senha(alvo text, senha text) returns void language plpgsql security definer set search_path='' as $$
+begin
+  if privado.eu() is null or not privado.dono(privado.eu()) or privado.dono(alvo) then raise exception 'sem permissao'; end if;
+  if length(senha)<8 then raise exception 'senha curta'; end if;
+  update auth.users set encrypted_password=extensions.crypt(senha,extensions.gen_salt('bf',10)), updated_at=now() where id=alvo::uuid;
+end $$;
+
+-- a primeira conta criada vira a dona; as outras entram sem acesso nenhum
+create or replace function privado.nova_conta() returns trigger language plpgsql security definer set search_path='' as $$
+declare primeira boolean;
+begin
+  perform pg_advisory_xact_lock(77);
+  primeira := not exists(select 1 from privado.docs where colecao='usuarios');
+  insert into privado.docs(colecao,id,dados) values('usuarios',new.id::text,jsonb_build_object('nome',left(coalesce(nullif(trim(new.raw_user_meta_data->>'nome'),''),'Pessoa sem nome'),60),'dono',primeira,'admin',primeira)) on conflict do nothing;
+  insert into public.pulso values('usuarios',1) on conflict(colecao) do update set vez=public.pulso.vez+1;
+  return new;
+end $$;
+drop trigger if exists frutaria_nova_conta on auth.users;
+create trigger frutaria_nova_conta after insert on auth.users for each row execute function privado.nova_conta();
+
+revoke all on all functions in schema privado from public, anon, authenticated;
+revoke all on function public.ler(text), public.gravar(text,text,text,jsonb), public.definir_admin(text,boolean), public.nova_senha(text,text) from public, anon;
+grant execute on function public.ler(text), public.gravar(text,text,text,jsonb), public.definir_admin(text,boolean), public.nova_senha(text,text) to authenticated;
