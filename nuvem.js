@@ -39,6 +39,17 @@
 
   window.claude = { use: async n => { await jaEntrou; return n === 'db' ? db : n === 'user' ? user : null } };
 
+  // versão nova: ao abrir, atualiza sozinho; com o app em uso, só avisa, para não perder o que foi digitado
+  const ir = v => location.replace(location.pathname + '?v=' + v);
+  async function versao(abrindo) {
+    let v; try { v = (await (await fetch('versao.json?t=' + Date.now(), { cache: 'no-store' })).json()).versao } catch (e) { return }
+    if (!v || !window.VERSAO || v <= window.VERSAO) return;
+    let foi = ''; try { foi = sessionStorage.versao || ''; sessionStorage.versao = v } catch (e) { foi = v }
+    if (abrindo && foi !== v) return ir(v);
+    const b = document.getElementById('nova'); if (b) { b.hidden = false; document.getElementById('novab').onclick = () => ir(v) }
+  }
+  addEventListener('DOMContentLoaded', () => { versao(true); setInterval(() => { if (!document.hidden) versao() }, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) versao() }) });
+
   // tela de entrada
   addEventListener('DOMContentLoaded', async () => {
     const $ = i => document.getElementById(i), tela = $('login');
