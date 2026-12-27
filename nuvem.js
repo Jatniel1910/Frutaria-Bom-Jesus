@@ -27,12 +27,13 @@
     return { id: i, path: p, set: d => g('set', d), update: d => g('update', d), delete: () => g('delete'),
       get: async () => { const x = (await ler(c)).find(y => y.id === i); return { id: i, exists: !!x, data: () => x?.dados, metadata: { fromCache: false } } } };
   };
-  const db = { doc, collection: c => ({ get: async () => foto(await ler(c)), onSnapshot: f => ouve(c, f), doc: i => doc(c + '/' + i) }) };
+  const db = { doc, collection: c => ({ get: async () => foto(await ler(c)), onSnapshot: f => ouve(col(c), f), doc: i => doc(c + '/' + i) }) };
   const nivel = p => p?.dono ? 'dono' : p?.admin ? 'admin' : '';
   const user = {
     id: async () => eu, isOwner: async () => !!nivel(pessoas[eu]), dono: () => !!pessoas[eu]?.dono, nivel: i => nivel(pessoas[i]),
     profiles: async ids => Object.fromEntries([].concat(ids).map(i => [i, { id: i, name: pessoas[i]?.nome || '' }])),
     fazAdmin: async (i, sim) => { await rpc('definir_admin', { alvo: i, sim }); await carrega() },
+    recarrega: async () => { await carrega(); busca('usuarios'); busca('acessos') },
     novaSenha: (i, senha) => rpc('nova_senha', { alvo: i, senha })
   };
   async function carrega() { pessoas = Object.fromEntries((await ler('usuarios')).map(x => [x.id, x.dados])) }
@@ -65,7 +66,7 @@
       tela.hidden = true; $('sair').hidden = false; entrou();
       const antes = nivel(pessoas[eu]);
       ouve('usuarios', q => { pessoas = Object.fromEntries(q.docs.map(x => [x.id, x.data()])); if (nivel(pessoas[eu]) !== antes) location.reload() });
-      try { sb.channel('pulso').on('postgres_changes', { event: '*', schema: 'public', table: 'pulso' }, p => { const c = p.new?.colecao; if (c) { busca(c); if (c === 'usuarios') busca('visitas') } else tudo() }).subscribe() } catch (e) {}
+      try { sb.channel('pulso').on('postgres_changes', { event: '*', schema: 'public', table: 'pulso' }, p => { const c = p.new?.colecao; if (c) busca(c); else tudo() }).subscribe() } catch (e) {}
       setInterval(() => { if (!document.hidden) tudo() }, 25000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) tudo() }); addEventListener('online', tudo);
     };
