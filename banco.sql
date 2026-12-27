@@ -56,6 +56,10 @@ begin
   f:=m[1]; t:=m[2];
 end $$;
 
+-- valor salvo por alguém fica travado; o sugerido pelo sistema (vs) ainda não
+create or replace function privado.travado(m jsonb) returns boolean language sql immutable set search_path='' as $$
+  select coalesce(m->>'t' in ('c','p') and jsonb_typeof(m->'v')='number' and coalesce(m->>'vs','')<>'true',false) $$;
+
 create or replace function public.ler(c text) returns table(id text, dados jsonb) language plpgsql stable security definer set search_path='' as $$
 declare u text := privado.eu(); p record; a boolean; pp text;
 begin
@@ -67,8 +71,10 @@ begin
   if p.t='empresas' then return query select d.id,d.dados from privado.docs d where d.colecao=c and privado.papel(u,d.id)<>''; return; end if;
   if p.t='despesas' then return; end if;
   pp := privado.papel(u,p.f); if pp='' then return; end if;
-  if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- estes perfis nem recebem os preços
-    return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,e.value-'v') from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
+  if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- estes perfis não recebem os preços; o estoque só vê o sugerido e o que ele mesmo salvou
+    return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,
+      case when pp='estoque' and e.value->>'t' in ('c','p') and (e.value->>'vs'='true' or e.value->>'vq'=u) then e.value
+           else (e.value-'v'-'vs'-'vq') || case when privado.travado(e.value) then '{"vt":true}'::jsonb else '{}'::jsonb end end) from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
   end if;
   return query select d.id,d.dados from privado.docs d where d.colecao=c;
 end $$;
@@ -95,25 +101,36 @@ begin
   elsif p.t='acessos' then
     if not a or i=u or privado.dono(i) then raise exception 'sem permissao'; end if;
     if privado.adm(i) and not privado.dono(u) then raise exception 'sem permissao'; end if;
-  elsif p.t='dias' and not a then
-    if pp not in ('compras','vendas','ambos','resp') or modo='delete' or exists(select 1 from jsonb_object_keys(d) q where q<>'m') or jsonb_typeof(d->'m') is distinct from 'object' then raise exception 'sem permissao'; end if;
-    for k,x in select * from jsonb_each(d->'m') loop
+  elsif p.t='dias' and modo<>'delete' then
+    if not a and (pp not in ('compras','vendas','ambos','resp','estoque') or exists(select 1 from jsonb_object_keys(d) q where q<>'m')) then raise exception 'sem permissao'; end if;
+    if d ? 'm' and jsonb_typeof(d->'m') is distinct from 'object' then raise exception 'sem permissao'; end if;
+    for k,x in select * from jsonb_each(coalesce(d->'m','{}'::jsonb)) loop
       o := velho->'m'->k;
       if jsonb_typeof(x)<>'object' then raise exception 'sem permissao'; end if;
-      if pp='resp' and (o is null or o->>'t' not in ('c','p') or exists(select 1 from jsonb_object_keys(x) q where q<>'v')) then raise exception 'sem permissao'; end if;
-      if pp in ('vendas') and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
-      if pp='compras' and (coalesce(o->>'t','c') not in ('c','p') or coalesce(x->>'t',o->>'t','') not in ('c','p')) then raise exception 'sem permissao'; end if;
-      if pp='ambos' and coalesce(x->>'t',o->>'t','') not in ('s','c','p') then raise exception 'sem permissao'; end if;
-      if pp='ambos' and coalesce(o->>'t','s') not in ('s','c','p') then raise exception 'sem permissao'; end if;
-      -- quem compra não define preço: o item novo recebe o último valor pago na mesma medida
-      if pp in ('compras','ambos') then
+      x := x - 'vs' - 'vq' - 'vt';
+      if not a then
+        if pp in ('resp','estoque') and (o is null or o->>'t' not in ('c','p') or coalesce(o->>'x','')='true' or exists(select 1 from jsonb_object_keys(x) q where q<>'v') or jsonb_typeof(x->'v') is distinct from 'number') then raise exception 'sem permissao'; end if;
+        if pp='vendas' and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
+        if pp='compras' and (coalesce(o->>'t','c') not in ('c','p') or coalesce(x->>'t',o->>'t','') not in ('c','p')) then raise exception 'sem permissao'; end if;
+        if pp='ambos' and (coalesce(o->>'t','s') not in ('s','c','p') or coalesce(x->>'t',o->>'t','') not in ('s','c','p')) then raise exception 'sem permissao'; end if;
+      end if;
+      if not a and pp in ('compras','ambos') then
+        -- quem compra não define preço: o item novo recebe, como sugestão, o último valor pago na mesma medida
         x := x - 'v';
         if coalesce(x->>'t',o->>'t','') in ('c','p') and (o is null or (x ? 'u' and x->>'u' is distinct from o->>'u')) then
-          x := x || jsonb_build_object('v',privado.ultimo_preco(c,coalesce(x->>'i',o->>'i'),x->>'u'));
+          if privado.travado(o) then raise exception 'valor travado'; end if;
+          x := x || jsonb_build_object('v',privado.ultimo_preco(c,coalesce(x->>'i',o->>'i'),x->>'u'),'vs',true);
         end if;
-        d := jsonb_set(d,array['m',k],x);
+      elsif x ? 'v' and coalesce(x->>'t',o->>'t','') in ('c','p') then
+        -- depois de salvo, só o administrador master muda o valor
+        if privado.travado(o) and not privado.dono(u) and x->'v' is distinct from o->'v' then raise exception 'valor travado'; end if;
+        if jsonb_typeof(x->'v')='number' and (x->>'v')::numeric<0 then raise exception 'sem permissao'; end if;
+        if not privado.travado(o) or x->'v' is distinct from o->'v' then x := x || jsonb_build_object('vs',false,'vq',u); end if;
       end if;
+      d := jsonb_set(d,array['m',k],x);
     end loop;
+    if not a and not (d ? 'm') then raise exception 'sem permissao'; end if;
+  elsif p.t='dias' then if not a then raise exception 'sem permissao'; end if;
   elsif not a then raise exception 'sem permissao'; end if;
   if modo='delete' then delete from privado.docs where colecao=c and id=i;
   else
