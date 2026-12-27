@@ -20,7 +20,7 @@ input,select{width:100%}label{display:block;font-weight:700;font-size:14px;margi
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.red{color:var(--red);font-weight:800}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script>window.VERSAO="20261227191251"</script><script src="supabase.js"></script><script src="config.js?v=20261227191251"></script><script src="nuvem.js?v=20261227191251"></script></head><body>
+</style><script>window.VERSAO="20261227192105"</script><script src="supabase.js"></script><script src="config.js?v=20261227192105"></script><script src="nuvem.js?v=20261227192105"></script></head><body>
 <div id="nova" role="status" hidden style="position:sticky;top:0;z-index:8;background:#1c7a37;color:#fff;padding:10px 16px;font-weight:800;text-align:center">Tem uma versão nova do app. <button type="button" id="novab" style="background:#fff;color:#1c7a37;border:0;margin-left:8px">Atualizar</button></div>
 <style>#login{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--top);display:grid;place-items:center;padding:20px 16px}#login>div{background:var(--bg);border-radius:18px;padding:24px;width:min(400px,100%)}#login .big{font-size:32px}#sair{min-height:40px;font-size:14px;background:transparent;border-color:currentColor;flex:none;margin-left:auto}</style>
 <div id="login"><div><p class="big">BOM FRUTARIA</p><form id="lform"><h2 id="lt" style="margin:14px 0 0">Entrar</h2><label id="lnome" hidden>Seu nome<input id="ln" maxlength="60" autocomplete="name"></label><label>E-mail<input id="le" type="email" autocomplete="username" autocapitalize="none"></label><label>Senha<input id="ls" type="password" autocomplete="current-password"></label><p class="red" id="lerro" role="alert"></p><button class="pri" id="lb" type="submit" style="width:100%">Entrar</button><button type="button" id="ltroca" style="width:100%;margin-top:8px">Criar minha conta</button></form><p id="lcfg" hidden>Falta ligar o app ao banco de dados. Preencha o arquivo config.js.</p></div></div>
@@ -53,7 +53,8 @@ header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align
 
 <section id="t-compra" hidden><button class="pri" id="bprec" data-a="prec" style="width:100%;margin-top:20px">Pôr preço nos pedidos</button><div id="lent"></div><div id="ced"><div id="lcart"></div><div class="cb"><h2>Lista de produtos</h2><button class="adm" id="bed" data-a="edl"></button></div><p class="soft" id="dl"></p>
 <form id="ff" hidden><div class="two"><label>Novo produto<input id="fn" maxlength="60" autocomplete="off" placeholder="Ex.: Lichia"></label><label>Medida<select id="fu"><option value="cx">Caixa</option><option value="sc">Saco</option><option value="sa">Saca</option><option value="fd">Fardo</option><option value="un">Unidade</option></select></label></div><button class="pri" type="submit" id="fsv" style="width:100%;margin:12px 0">Adicionar à lista</button></form>
-<input id="bf" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><div id="lf"></div><div id="lx"></div><div id="bar2"><button class="pri" data-a="rap" id="brap" style="width:100%"></button></div>
+<input id="bf" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button id="bnp" data-a="np" style="width:100%;margin-top:10px">Adicionar produto que não está na lista</button>
+<form id="fnp" hidden><label>Nome do produto<input id="npn" maxlength="60" autocomplete="off" placeholder="Ex.: Jiló"></label><div class="two"><label>Quantidade<input id="npq" inputmode="decimal" autocomplete="off" placeholder="0"></label><label>Medida<select id="npu"><option value="cx">Caixa</option><option value="sc">Saco</option><option value="sa">Saca</option><option value="fd">Fardo</option><option value="un">Unidade</option></select></label></div><div class="two" style="margin-top:12px"><button type="button" data-a="npf">Cancelar</button><button class="pri" type="submit">Pôr no pedido</button></div></form><div id="lf"></div><div id="lx"></div><div id="bar2"><button class="pri" data-a="rap" id="brap" style="width:100%"></button></div>
 <details id="dfc"><summary>Adicionar outro item com preço</summary>
 <form id="fc"><label>Item<select id="ci"></select></label>
 <div class="two"><label>Medida<select id="cu"></select></label><label>Quantidade<input id="cq" inputmode="decimal" autocomplete="off"></label></div>
@@ -89,6 +90,7 @@ header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align
 .fal{flex:1 1 100%;background:var(--fill);border-radius:10px;padding:12px}.fal button{width:100%;margin-top:8px}
 #ctt{display:grid;gap:8px}#ctt .ln{width:100%;text-align:left;font-weight:400;border:0;border-radius:12px;background:var(--fill);padding:12px 14px;align-items:center}#ctt [aria-pressed=true]{background:var(--top)}#ctt [aria-pressed=true] small{color:inherit}#ctt b.big{font-size:26px;font-weight:400}#ctt span b{display:block}
 #cdias{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px}#cdias button{flex:none;line-height:1.2}#cdias small{font-weight:400;display:block}#cdias [aria-pressed=true]{background:var(--top)}#cdias [aria-pressed=true] small{color:inherit}
+#fnp{background:var(--fill);border-radius:12px;padding:4px 14px 14px;margin-top:10px}
 #rt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fill);border-radius:12px;padding:14px;max-height:42vh;overflow:auto}#rw{display:grid;place-items:center;min-height:48px;border-radius:10px;background:#1c7a37;color:#fff;font-weight:800;text-decoration:none}
 .ck{display:flex;gap:10px;align-items:center;flex:1 1 100%;margin:0;min-height:44px}.ck input{width:22px;min-height:22px;height:22px;margin:0;flex:none;accent-color:#c91f16}
 .cb{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px}.cb h2{margin:0}
@@ -178,7 +180,11 @@ function cab(){const m=minhas(),o=m.map(k=>`<option value="${k}">${E(en(k))}</op
  if($('emp')._o!==o){$('emp')._o=o;$('emp').innerHTML=o}if(document.activeElement!==$('emp')||$('emp').value!==emp)$('emp').value=emp;
  if(!adm)return;const a=abertas();$('ne').textContent=a.length;$('qe').textContent=a.length>1?'em '+en(emp):'';$('el').textContent=ee?'Novo nome de '+en(ee):'Nova empresa ou filial';$('esv').textContent=ee?'Salvar nome':'Adicionar empresa';$('fe').hidden=!ee&&a.length>=5;$('lim').hidden=a.length<5;
  $('lem').innerHTML=a.map(k=>`<div class="row"><div class="g"><b>${E(en(k))}</b></div><button data-ee="${k}">Mudar nome</button></div>`).join('')}
+const slug=n=>'np_'+lw(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+function virt(){for(const d of [...new Set([...Object.keys(dias),...Object.keys(over)])].sort())for(const m of Object.values({...dias[d],...over[d]}).filter(m=>m&&m.nm&&!m.x).sort((a,b)=>String(a.h).localeCompare(String(b.h))))if(!itens[m.i])itens[m.i]={nome:String(m.nm),base:U[m.u]?m.u:'un',b0:U[m.u]?m.u:'un',arq:false,virt:true}}
+const adot=new Set();async function adota(){if(!ok||!adm)return;for(const [k,i] of Object.entries(itens))if(i.virt&&!adot.has(emp+k)){adot.add(emp+k);const {virt:_,...it}=i;try{await db.doc(C('itens')+'/'+k).set(it);poe(it.nome)}catch(e){adot.delete(emp+k)}}}
 function draw(){
+ virt();
  cab();$('imp').hidden=!(ok&&adm&&!Object.keys(itens).length);
  if(ok&&!pode(tab)){const n=TABS.find(pode)||'espera';if(n!==tab)return vai(n)}if(!ok)for(const x of['saida','compra','estoque','acesso','espera'])$('t-'+x).hidden=true;else $('t-'+tab).hidden=false;
  document.querySelector('nav').hidden=!ok||TABS.filter(pode).length<2;document.querySelectorAll('[data-t]').forEach(b=>b.hidden=!pode(b.dataset.t));document.querySelectorAll('.adm').forEach(b=>b.hidden=!adm);
@@ -277,8 +283,12 @@ function frutas(){const L=lista(),tem=new Set(L.map(([,i])=>lw(i.nome))),b=lw($(
  const ed=edl&&adm;$('bed').textContent=ed?'Concluir':'Editar lista';$('ff').hidden=!ed;$('dl').textContent=ed?'Corrija o nome, exclua o que você não vende ou adicione um produto.':'Escolha caixa, saco, saca, fardo ou unidade e preencha a quantidade.';
  const X=ed?[...new Map([...fora,...Object.values(itens).filter(i=>i.arq).map(i=>i.nome)].filter(n=>!tem.has(lw(n))).map(n=>[lw(n),n])).values()].sort((a,c)=>a.localeCompare(c,'pt-BR')):[];
  $('lx').innerHTML=X.length?`<h2>Excluídas</h2>${X.map(n=>`<div class="row"><b class="g">${E(n)}</b><button data-vo="${E(n)}">Pôr de volta</button></div>`).join('')}`:'';
- const o=emp+ed+JSON.stringify(R);if($('lf')._o!==o){$('lf')._o=o;$('lf').innerHTML=R.map(([k,n,m,d])=>{if(ed)return `<div class="row"><b class="g">${E(n)}</b><button data-en="${E(k)}" aria-label="Editar ${E(n)}">Editar</button><button data-ex="${E(k)}" aria-label="Excluir ${E(n)}">Excluir</button></div>`;const v=rap[k]||{},u=v.u||d;return `<div class="row${num(v.q||'')>0?' on':''}"><b class="g">${E(n)}</b><input data-f="${E(k)}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Quantidade de ${E(n)}" value="${E(v.q||'')}"><select aria-label="Medida de ${E(n)}">${m.map(x=>`<option value="${x}"${x===u?' selected':''}>${U[x][0][0].toUpperCase()+U[x][0].slice(1)}</option>`).join('')}</select></div>`}).join('')||(b?'<p>Nenhum produto com esse nome.</p>':'<p>O administrador ainda não cadastrou itens.</p>')}
+ $('bnp').hidden=ed||!$('fnp').hidden;if(ed)$('fnp').hidden=true;const o=emp+ed+(R.length?'':b)+JSON.stringify(R);if($('lf')._o!==o){$('lf')._o=o;$('lf').innerHTML=R.map(([k,n,m,d])=>{if(ed)return `<div class="row"><b class="g">${E(n)}</b><button data-en="${E(k)}" aria-label="Editar ${E(n)}">Editar</button><button data-ex="${E(k)}" aria-label="Excluir ${E(n)}">Excluir</button></div>`;const v=rap[k]||{},u=v.u||d;return `<div class="row${num(v.q||'')>0?' on':''}"><b class="g">${E(n)}</b><input data-f="${E(k)}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Quantidade de ${E(n)}" value="${E(v.q||'')}"><select aria-label="Medida de ${E(n)}">${m.map(x=>`<option value="${x}"${x===u?' selected':''}>${U[x][0][0].toUpperCase()+U[x][0].slice(1)}</option>`).join('')}</select></div>`}).join('')||(b?`<p>Nenhum produto com esse nome.</p>${ed?'':`<button class="pri" data-np="${E($('bf').value.trim())}" style="width:100%">Adicionar “${E($('bf').value.trim())}” ao pedido</button>`}`:'<p>O administrador ainda não cadastrou itens.</p>')}
  brap()}
+function npabre(n){$('fnp').hidden=false;$('bnp').hidden=true;$('npn').value=n||'';$('npq').value='';$('npu').value='cx';(n?$('npq'):$('npn')).focus()}
+$('fnp').onsubmit=e=>{e.preventDefault();const n=$('npn').value.trim().replace(/\s+/g,' ').replace(/^./,x=>x.toLocaleUpperCase('pt-BR')),q=num($('npq').value),u=$('npu').value;if(!n)return toast('Informe o nome do produto.');if(!(q>0))return toast('Informe a quantidade.');if(!ok)return;
+ const a=lista().find(([,i])=>lw(i.nome)===lw(n)),p=a&&draw.pre[a[0]],o=cart.find(c=>lw(itens[c.i]?.nome||c.nome)===lw(n)&&c.u===u);
+ if(o)o.q+=q;else cart.push({i:a?a[0]:null,nome:a?a[1].nome:n,u,q,v:p&&p.u===u?p.v:null});$('fnp').hidden=true;$('bnp').hidden=false;$('bf').value='';draw();$('lcart').scrollIntoView();toast(n+' no pedido.')};
 $('bf').oninput=frutas;$('be').oninput=draw;
 for(const i of['cb','cper','cst','cde','cate'])$(i).addEventListener(i==='cb'?'input':'change',()=>{cmax=40;draw()});
 $('ff').onsubmit=async e=>{e.preventDefault();const n=$('fn').value.trim(),u=$('fu').value;if(!n)return toast('Informe o nome do produto.');if(!ok)return;
@@ -302,7 +312,7 @@ let precL=[];
 async function precos(){if(!ok||!poePreco().length)return;precL=[];$('perr').textContent='';$('lp').innerHTML='<p>Carregando os pedidos…</p>';$('psv').hidden=true;$('dp').showModal();
  try{while(rodando||lp)await new Promise(r=>setTimeout(r,60));const h=hoje(),G=[];
   for(const k of poePreco()){const [I,D]=await Promise.all([db.collection(CE(k,'itens')).get(),db.collection(CE(k,'dias')).get()]),it=Object.fromEntries(I.docs.map(x=>[x.id,x.data()])),L=[];
-   for(const x of D.docs)for(const [id,m] of Object.entries(x.data().m||{}))if(!m.x&&(m.t==='p'||m.t==='c')&&m.st!=='nao'&&(m.v==null||x.id===h))L.push({k,d:x.id,id,q:m.q,u:m.u,v:m.v??null,w:m.w,c:m.t==='c',nome:it[m.i]?.nome||'Item'});
+   for(const x of D.docs)for(const [id,m] of Object.entries(x.data().m||{}))if(!m.x&&(m.t==='p'||m.t==='c')&&m.st!=='nao'&&(m.v==null||x.id===h))L.push({k,d:x.id,id,q:m.q,u:m.u,v:m.v??null,w:m.w,c:m.t==='c',nome:it[m.i]?.nome||m.nm||'Item'});
    L.sort((a,b)=>b.d.localeCompare(a.d)||a.nome.localeCompare(b.nome,'pt-BR'));if(L.length)G.push([k,L])}
   const ws=[...new Set(G.flatMap(g=>g[1].map(m=>m.w)).filter(Boolean))],ps=ws.length?await usr.profiles(ws):{};precL=G.flatMap(g=>g[1]);let n=0;
   $('lp').innerHTML=G.map(([k,L])=>`<h3>${E(en(k))}</h3>${L.map(m=>`<div class="row"><div class="g"><b>${E(m.nome)}</b><br><small>${E(qt(m.q,m.u))}, ${m.d===h?'hoje':dt(m.d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}${m.w?', por '+E(m.w===uid?'você':ps[m.w]?.name||'pessoa sem nome'):''}</small><br><small data-pt="${n}"></small></div><input class="pv" id="pz${n}" data-pn="${n++}" inputmode="decimal" autocomplete="off" placeholder="R$ ${U[m.u]?.[0]||''}" aria-label="Preço de cada ${U[m.u]?.[0]||''} de ${E(m.nome)}" value="${E(m.v==null?'':m.v.toFixed(2).replace('.',','))}"></div>`).join('')}<p style="text-align:right"><b data-pk="${k}"></b></p>`).join('')||'<p>Nenhum pedido de hoje nem pedido sem preço.</p>';
@@ -374,9 +384,10 @@ function montaR(){const pz=$('rpz').checked,data=k=>dt(k).toLocaleDateString('pt
 $('rr').oninput=$('rpz').onchange=montaR;
 let conf=false;async function confirma(tipo){if(conf||!ok)return;if(cart.some(c=>c.er))return toast('Confira os preços do pedido.');conf=true;$('bconf').disabled=$('bja').disabled=$('emp').disabled=true;
  try{for(const c of cart)if(!itens[c.i]){const a=lista().find(([,i])=>lw(i.nome)===lw(c.nome));if(a){c.i=a[0];continue}
+   if(!adm){let k=slug(c.nome);while(itens[k]?.arq)k+='-2';c.i=k;c.nm=c.nome;itens[k]=itens[k]||{nome:c.nome,base:c.u,b0:c.u,arq:false,virt:true};continue}
    const k=nid(),it={nome:c.nome,base:c.u,...NUL,min:null,arq:false,b0:c.u};await db.doc(C('itens')+'/'+k).set(it);itens[k]=it;c.i=k}
   if(adm){const T=movs();for(const c of cart)if(!f(itens[c.i],c.u)&&!T.some(m=>m.i===c.i)){const n={base:c.u,...NUL,b0:c.u};await db.doc(C('itens')+'/'+c.i).update(n);itens[c.i]={...itens[c.i],...n}}}
-  const m={},s=hoje();for(const c of cart)m[nid()]=mov(tipo,c.i,c.q,c.u,conv(itens[c.i],c.u,c.q),{v:c.v??null,w:uid||'',...(tipo==='c'?{st:'sim',g:s}:{st:''})});
+  const m={},s=hoje();for(const c of cart)m[nid()]=mov(tipo,c.i,c.q,c.u,conv(itens[c.i],c.u,c.q),{v:c.v??null,w:uid||'',...(itens[c.i]?.virt?{nm:itens[c.i].nome}:{}),...(tipo==='c'?{st:'sim',g:s}:{st:''})});
   const R=tipo==='p'?cart.map(c=>({nome:itens[c.i]?.nome||c.nome,q:c.q,u:c.u,v:c.v,d:s})):null;
   if(grava(s,m)){cart=[];draw();$('lent').scrollIntoView();toast(tipo==='c'?'Compra no estoque.':'Pedido fechado. Marque quando chegar.',()=>grava(s,Object.fromEntries(Object.keys(m).map(k=>[k,{x:true}]))));if(R)relat(R)}
  }catch(e){toast('Não foi possível salvar. Confira a internet e tente de novo.')}
@@ -437,6 +448,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.en){if(d.en.startsWith('f:')){const n=d.en.slice(2),u=FR.find(([x])=>x===n)?.[1]||'cx';abre();if($('dlg').open){deSug=n;$('dh').textContent='Editar produto';$('in').value=n;$('ib').value=u;base()}}else abre(d.en)}
  else if(d.ex)exclui(d.ex);
  else if(d.vo){if(await volta1(d.vo))toast(d.vo+' voltou para a lista.')}
+ else if(d.a==='np')npabre($('bf').value.trim());
+ else if(d.np)npabre(d.np);
+ else if(d.a==='npf'){$('fnp').hidden=true;$('bnp').hidden=false}
  else if(d.a==='edl'){edl=!edl;avisado=null;draw()}
  else if(d.k){rk=+d.k;try{localStorage.rk=rk}catch(x){}draw()}
  else if(d.de){de=d.de;$('dn').value=desp[de].nome;$('dv').value=String(desp[de].v).replace('.',',');draw();$('dv').focus()}
@@ -484,13 +498,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 let ult=hoje();setInterval(()=>{if(ult!==hoje()){ult=hoje();draw()}},30000);
 
-const campos=['ci','cu','cq','cv','busca','in','ib','icx','isc','isa','ifd','im','ie','vcr','vde','ves','dn','dv','mv','en','fn','fu'];let volta=null;
+const campos=['ci','cu','cq','cv','busca','in','ib','icx','isc','isa','ifd','im','ie','vcr','vde','ves','dn','dv','mv','en','fn','fu','npn','npq','npu'];let volta=null;
 window.claude?.hot?.snapshot?.(()=>({emp,ee,edl,tab,cart,dia,sujo,rm,rd,de,edit,dlg:$('dlg').open,c:campos.map(i=>$(i).value)}));
 function repoe(){const s=volta;volta=null;if(!s?.c)return;ee=s.ee||null;edl=!!s.edl;dia=s.dia||null;sujo=s.sujo||null;rm=s.rm||'s';rd=s.rd||null;de=s.de||null;vai(s.tab||'saida');if(s.dlg&&adm)abre(s.edit);campos.forEach((i,n)=>{$(i).value=s.c[n];if(i==='ci')medidas()});if(!sujo)VC.forEach(c=>$('v'+c).value='');base();draw()}
 let subs=[],tm;try{carts=JSON.parse(localStorage.carts||'{}')||{}}catch(e){}
 const espera=()=>{clearTimeout(tm);tm=setTimeout(()=>msg('Ainda sem conexão com os dados. Confira a internet.'),10000)};
 const err=()=>{clearTimeout(tm);ok=false;msg('A conexão com os dados caiu. Feche e abra o app de novo.');draw()};
-const pronto=()=>{if(okI&&okD&&okV&&!ok){ok=true;clearTimeout(tm);msg('');draw();repoe()}else draw()};
+const pronto=()=>{if(okI&&okD&&okV&&!ok){ok=true;clearTimeout(tm);msg('');draw();repoe()}else draw();adota()};
 // abre os dados de uma empresa
 function liga(k){subs.forEach(f=>f());subs=[];emp=k;try{localStorage.emp=k}catch(e){}
  ok=okI=okD=okV=false;lanc={};cart=carts[k]||[];rap=carts[k+'r']||{};$('lf')._o='';itens={};fora=[];dias={};over={};fila={};desp={};meta=null;metaV=undefined;de=null;edit=null;undo=null;aj=null;cmax=40;cdia=null;for(const i of['cb','cper','cst','cde','cate','be'])$(i).value='';mg={};pvs={};pvh={};$('lmg')._o='';sujo=null;msg('Carregando '+en(k)+'…');espera();
