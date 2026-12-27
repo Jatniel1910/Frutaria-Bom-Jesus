@@ -71,10 +71,10 @@ begin
   if p.t='empresas' then return query select d.id,d.dados from privado.docs d where d.colecao=c and privado.papel(u,d.id)<>''; return; end if;
   if p.t='despesas' then return; end if;
   pp := privado.papel(u,p.f); if pp='' then return; end if;
-  if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- estes perfis não recebem os preços; o estoque só vê o sugerido e o que ele mesmo salvou
+  if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- só o estoque, que põe o valor, recebe os preços das compras
     return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,
-      case when pp='estoque' and e.value->>'t' in ('c','p') and (e.value->>'vs'='true' or e.value->>'vq'=u) then e.value
-           else (e.value-'v'-'vs'-'vq') || case when privado.travado(e.value) then '{"vt":true}'::jsonb else '{}'::jsonb end end) from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
+      case when pp='estoque' and e.value->>'t' in ('c','p') then e.value
+           else (e.value-'v'-'vs'-'vq'-'hv') || case when privado.travado(e.value) then '{"vt":true}'::jsonb else '{}'::jsonb end end) from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
   end if;
   return query select d.id,d.dados from privado.docs d where d.colecao=c;
 end $$;
@@ -86,7 +86,7 @@ create or replace function privado.ultimo_preco(c text, item text, medida text) 
     order by q.id desc, e.value->>'h' desc limit 1),'null'::jsonb) $$;
 
 create or replace function public.gravar(c text, i text, modo text, d jsonb) returns void language plpgsql security definer set search_path='' as $$
-declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; k text; x jsonb; o jsonb;
+declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; hoje text := to_char(now() at time zone 'America/Fortaleza','YYYY-MM-DD'); k text; x jsonb; o jsonb;
 begin
   if u is null then raise exception 'sem login'; end if;
   if i !~ '^[A-Za-z0-9_-]{1,120}$' then raise exception 'caminho invalido'; end if;
@@ -107,7 +107,7 @@ begin
     for k,x in select * from jsonb_each(coalesce(d->'m','{}'::jsonb)) loop
       o := velho->'m'->k;
       if jsonb_typeof(x)<>'object' then raise exception 'sem permissao'; end if;
-      x := x - 'vs' - 'vq' - 'vt';
+      x := x - 'vs' - 'vq' - 'vt' - 'hv';
       if not a then
         if pp in ('resp','estoque') and (o is null or o->>'t' not in ('c','p') or coalesce(o->>'x','')='true' or exists(select 1 from jsonb_object_keys(x) q where q<>'v') or jsonb_typeof(x->'v') is distinct from 'number') then raise exception 'sem permissao'; end if;
         if pp='vendas' and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
@@ -122,10 +122,17 @@ begin
           x := x || jsonb_build_object('v',privado.ultimo_preco(c,coalesce(x->>'i',o->>'i'),x->>'u'),'vs',true);
         end if;
       elsif x ? 'v' and coalesce(x->>'t',o->>'t','') in ('c','p') then
-        -- depois de salvo, só o administrador master muda o valor
-        if privado.travado(o) and not privado.dono(u) and x->'v' is distinct from o->'v' then raise exception 'valor travado'; end if;
+        -- valor salvo: o estoque muda enquanto o pedido está aberto ou no dia em que chegou; depois, só o administrador master
+        if privado.travado(o) and x->'v' is distinct from o->'v' and not privado.dono(u)
+           and not (pp='estoque' and ((o->>'t'='p' and coalesce(o->>'st','')<>'nao') or (o->>'t'='c' and coalesce(o->>'g','')=hoje))) then raise exception 'valor travado'; end if;
         if jsonb_typeof(x->'v')='number' and (x->>'v')::numeric<0 then raise exception 'sem permissao'; end if;
-        if not privado.travado(o) or x->'v' is distinct from o->'v' then x := x || jsonb_build_object('vs',false,'vq',u); end if;
+        if o is null then x := x || jsonb_build_object('vs',false,'vq',u);
+        elsif not privado.travado(o) or x->'v' is distinct from o->'v' then
+          -- cada mudança entra no histórico, que não pode ser apagado
+          x := x || jsonb_build_object('vs',false,'vq',u,'hv',
+            (case when jsonb_typeof(o->'hv')='array' then o->'hv' when privado.travado(o) then jsonb_build_array(jsonb_build_object('d',i,'h',coalesce(o->>'h',''),'v',o->'v')) else '[]'::jsonb end)
+            || jsonb_build_array(jsonb_build_object('d',hoje,'h',to_char(now() at time zone 'America/Fortaleza','HH24:MI'),'v',x->'v','w',u)));
+        end if;
       end if;
       d := jsonb_set(d,array['m',k],x);
     end loop;
