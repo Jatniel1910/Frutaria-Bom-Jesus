@@ -122,9 +122,8 @@ begin
           x := x || jsonb_build_object('v',privado.ultimo_preco(c,coalesce(x->>'i',o->>'i'),x->>'u'),'vs',true);
         end if;
       elsif x ? 'v' and coalesce(x->>'t',o->>'t','') in ('c','p') then
-        -- valor salvo: o estoque muda enquanto o pedido está aberto ou no dia em que chegou; depois, só o administrador master
-        if privado.travado(o) and x->'v' is distinct from o->'v' and not privado.dono(u)
-           and not (pp='estoque' and ((o->>'t'='p' and coalesce(o->>'st','')<>'nao') or (o->>'t'='c' and coalesce(o->>'g','')=hoje))) then raise exception 'valor travado'; end if;
+        -- depois de salvo, só o administrador master muda o valor
+        if privado.travado(o) and x->'v' is distinct from o->'v' and not privado.dono(u) then raise exception 'valor travado'; end if;
         if jsonb_typeof(x->'v')='number' and (x->>'v')::numeric<0 then raise exception 'sem permissao'; end if;
         if o is null then x := x || jsonb_build_object('vs',false,'vq',u);
         elsif not privado.travado(o) or x->'v' is distinct from o->'v' then

@@ -82,7 +82,7 @@
       } catch (x) { fala('Não foi possível entrar. Confira a internet e tente de novo.') }
       $('lb').disabled = false;
     };
-    $('sair').onclick = async () => { try { await sb.auth.signOut() } catch (e) {} try { for (const k of ['carts', 'emp', 'rk']) localStorage.removeItem(k) } catch (e) {} location.reload() };
+    $('sair').onclick = async () => { try { await sb.auth.signOut() } catch (e) {} try { for (const k of ['carts', 'emp', 'rk', 'vdig']) localStorage.removeItem(k) } catch (e) {} location.reload() };
     modo();
     try { const { data } = await sb.auth.getSession(); if (data?.session) await abrir(data.session.user.id) } catch (e) {}
   });
