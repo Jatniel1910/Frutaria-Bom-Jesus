@@ -67,11 +67,17 @@ begin
   if p.t='empresas' then return query select d.id,d.dados from privado.docs d where d.colecao=c and privado.papel(u,d.id)<>''; return; end if;
   if p.t='despesas' then return; end if;
   pp := privado.papel(u,p.f); if pp='' then return; end if;
-  if p.t='dias' and pp in ('vendas','estoque') then -- estes perfis nem recebem os preços
+  if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- estes perfis nem recebem os preços
     return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,e.value-'v') from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
   end if;
   return query select d.id,d.dados from privado.docs d where d.colecao=c;
 end $$;
+
+create or replace function privado.ultimo_preco(c text, item text, medida text) returns jsonb language sql stable set search_path='' as $$
+  select coalesce((select e.value->'v' from privado.docs q, jsonb_each(q.dados->'m') e
+    where q.colecao=c and e.value->>'t'='c' and e.value->>'i'=item and e.value->>'u'=medida
+      and coalesce(e.value->>'x','')<>'true' and jsonb_typeof(e.value->'v')='number'
+    order by q.id desc, e.value->>'h' desc limit 1),'null'::jsonb) $$;
 
 create or replace function public.gravar(c text, i text, modo text, d jsonb) returns void language plpgsql security definer set search_path='' as $$
 declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; k text; x jsonb; o jsonb;
@@ -99,6 +105,14 @@ begin
       if pp='compras' and (coalesce(o->>'t','c') not in ('c','p') or coalesce(x->>'t',o->>'t','') not in ('c','p')) then raise exception 'sem permissao'; end if;
       if pp='ambos' and coalesce(x->>'t',o->>'t','') not in ('s','c','p') then raise exception 'sem permissao'; end if;
       if pp='ambos' and coalesce(o->>'t','s') not in ('s','c','p') then raise exception 'sem permissao'; end if;
+      -- quem compra não define preço: o item novo recebe o último valor pago na mesma medida
+      if pp in ('compras','ambos') then
+        x := x - 'v';
+        if coalesce(x->>'t',o->>'t','') in ('c','p') and (o is null or (x ? 'u' and x->>'u' is distinct from o->>'u')) then
+          x := x || jsonb_build_object('v',privado.ultimo_preco(c,coalesce(x->>'i',o->>'i'),x->>'u'));
+        end if;
+        d := jsonb_set(d,array['m',k],x);
+      end if;
     end loop;
   elsif not a then raise exception 'sem permissao'; end if;
   if modo='delete' then delete from privado.docs where colecao=c and id=i;
