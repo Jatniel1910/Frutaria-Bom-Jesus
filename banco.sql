@@ -111,7 +111,12 @@ begin
       if not a then
         if pp in ('resp','estoque') and (o is null or o->>'t' not in ('c','p') or coalesce(o->>'x','')='true' or exists(select 1 from jsonb_object_keys(x) q where q<>'v') or jsonb_typeof(x->'v') is distinct from 'number') then raise exception 'sem permissao'; end if;
         if pp='vendas' and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
-        if pp='compras' and (coalesce(o->>'t','c') not in ('c','p') or coalesce(x->>'t',o->>'t','') not in ('c','p')) then raise exception 'sem permissao'; end if;
+        if pp='compras' then
+          if coalesce(x->>'t',o->>'t','')='s' then -- baixa do estoque: cada comprador só mexe na sua
+            if o is not null and (o->>'t' is distinct from 's' or o->>'w' is distinct from u) then raise exception 'sem permissao'; end if;
+            x := x || jsonb_build_object('w',u);
+          elsif coalesce(o->>'t','c') not in ('c','p') or coalesce(x->>'t',o->>'t','') not in ('c','p') then raise exception 'sem permissao'; end if;
+        end if;
         if pp='ambos' and (coalesce(o->>'t','s') not in ('s','c','p') or coalesce(x->>'t',o->>'t','') not in ('s','c','p')) then raise exception 'sem permissao'; end if;
       end if;
       if not a and pp in ('compras','ambos') then
