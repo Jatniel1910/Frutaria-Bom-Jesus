@@ -74,7 +74,7 @@ begin
   if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- só o estoque, que põe o valor, recebe os preços das compras
     return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,
       case when pp='estoque' and e.value->>'t' in ('c','p') then e.value
-           else (e.value-'v'-'vs'-'vq'-'hv') || case when privado.travado(e.value) then '{"vt":true}'::jsonb else '{}'::jsonb end end) from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
+           else (e.value-'v'-'vs'-'vq'-'hv'-'pk') || case when privado.travado(e.value) then '{"vt":true}'::jsonb else '{}'::jsonb end end) from jsonb_each(d.dados->'m') e),'{}'::jsonb)) from privado.docs d where d.colecao=c; return;
   end if;
   return query select d.id,d.dados from privado.docs d where d.colecao=c;
 end $$;
@@ -108,8 +108,13 @@ begin
       o := velho->'m'->k;
       if jsonb_typeof(x)<>'object' then raise exception 'sem permissao'; end if;
       x := x - 'vs' - 'vq' - 'vt' - 'hv';
+      -- pk: peso médio de cada unidade, nos itens comprados por quilo
+      if x ? 'pk' then
+        if jsonb_typeof(x->'pk') not in ('number','null') or (jsonb_typeof(x->'pk')='number' and (x->>'pk')::numeric<=0) then raise exception 'sem permissao'; end if;
+        if privado.travado(o) and coalesce(x->'pk','null') is distinct from coalesce(o->'pk','null') and not privado.dono(u) and pp not in ('compras','ambos') then raise exception 'valor travado'; end if;
+      end if;
       if not a then
-        if pp in ('resp','estoque') and (o is null or o->>'t' not in ('c','p') or coalesce(o->>'x','')='true' or exists(select 1 from jsonb_object_keys(x) q where q<>'v') or jsonb_typeof(x->'v') is distinct from 'number') then raise exception 'sem permissao'; end if;
+        if pp in ('resp','estoque') and (o is null or o->>'t' not in ('c','p') or coalesce(o->>'x','')='true' or exists(select 1 from jsonb_object_keys(x) q where q not in ('v','pk')) or jsonb_typeof(x->'v') is distinct from 'number') then raise exception 'sem permissao'; end if;
         if pp='vendas' and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
         if pp='compras' then
           if coalesce(x->>'t',o->>'t','')='s' then -- baixa do estoque: cada comprador só mexe na sua
@@ -121,7 +126,7 @@ begin
       end if;
       if not a and pp in ('compras','ambos') then
         -- quem compra não define preço: o item novo recebe, como sugestão, o último valor pago na mesma medida
-        x := x - 'v';
+        x := x - 'v' - 'pk';
         if coalesce(x->>'t',o->>'t','') in ('c','p') and (o is null or (x ? 'u' and x->>'u' is distinct from o->>'u')) then
           if privado.travado(o) then raise exception 'valor travado'; end if;
           x := x || jsonb_build_object('v',privado.ultimo_preco(c,coalesce(x->>'i',o->>'i'),x->>'u'),'vs',true);
@@ -135,7 +140,7 @@ begin
           -- cada mudança entra no histórico, que não pode ser apagado
           x := x || jsonb_build_object('vs',false,'vq',u,'hv',
             (case when jsonb_typeof(o->'hv')='array' then o->'hv' when privado.travado(o) then jsonb_build_array(jsonb_build_object('d',i,'h',coalesce(o->>'h',''),'v',o->'v')) else '[]'::jsonb end)
-            || jsonb_build_array(jsonb_build_object('d',hoje,'h',to_char(now() at time zone 'America/Fortaleza','HH24:MI'),'v',x->'v','w',u)));
+            || jsonb_build_array(jsonb_build_object('d',hoje,'h',to_char(now() at time zone 'America/Fortaleza','HH24:MI'),'v',x->'v','w',u) || case when jsonb_typeof(x->'pk')='number' then jsonb_build_object('pk',x->'pk') else '{}'::jsonb end));
         end if;
       end if;
       d := jsonb_set(d,array['m',k],x);
