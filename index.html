@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>BOM FRUTARIA</title>
-<meta name="robots" content="noindex"><link rel="manifest" href="manifest.json?v=2"><link rel="icon" href="icone-192.png?v=2"><link rel="apple-touch-icon" href="icone-192.png?v=2"><meta name="theme-color" content="#ffc424"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bom Frutaria">
+<meta name="robots" content="noindex"><link rel="manifest" href="manifest.json?v=3"><link rel="icon" href="icone-192.png?v=3"><link rel="apple-touch-icon" href="icone-192.png?v=3"><meta name="theme-color" content="#ffc424"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bom Frutaria">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@400;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#06231a);--ink:light-dark(#04523c,#f3fbe9);--soft:light-dark(#3d6d5d,#a9cdb9);--top:light-dark(#ffc424,#03553f);--line:light-dark(#cfe2d4,#1f4d3d);--red:light-dark(#c91f16,#ff7a66);--btn:#c91f16;--ok:light-dark(#1c7a37,#6fd08a);--fill:light-dark(#fff3d1,#0f3a2c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d120b);--ink:light-dark(#33190b,#fff1d6);--soft:light-dark(#76543f,#cfae8d);--top:light-dark(#ffc424,#4a2c05);--line:light-dark(#ecdcc6,#49301f);--red:light-dark(#c91f16,#ff7a66);--btn:#c91f16;--ok:light-dark(#1c7a37,#6fd08a);--fill:light-dark(#fff3d1,#33200f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
@@ -20,19 +20,19 @@ input,select{width:100%}label{display:block;font-weight:700;font-size:14px;margi
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.red{color:var(--red);font-weight:800}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script>window.VERSAO="20261229191010"</script><script src="supabase.js"></script><script src="config.js?v=20261229191010"></script><script src="nuvem.js?v=20261229191010"></script></head><body>
+</style><script>window.VERSAO="20261229191246"</script><script src="supabase.js"></script><script src="config.js?v=20261229191246"></script><script src="nuvem.js?v=20261229191246"></script></head><body>
 <div id="nova" role="status" hidden style="position:sticky;top:0;z-index:8;background:#1c7a37;color:#fff;padding:10px 16px;font-weight:800;text-align:center">Tem uma versão nova do app. <button type="button" id="novab" style="background:#fff;color:#1c7a37;border:0;margin-left:8px">Atualizar</button></div>
 <style>#login{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--top);display:grid;place-items:center;padding:20px 16px}#login>div{background:var(--bg);border-radius:18px;padding:24px;width:min(400px,100%)}#login .big{font-size:32px}#sair{min-height:40px;font-size:14px;background:transparent;border-color:currentColor;flex:none;margin-left:auto}</style>
-<div id="login"><div><img src="logo.webp" alt="Frutaria Bom Jesus" width="640" height="331" style="display:block;width:min(260px,100%);height:auto;margin:0 auto 6px"><form id="lform"><h2 id="lt" style="margin:14px 0 0">Entrar</h2><label id="lnome" hidden>Seu nome<input id="ln" maxlength="60" autocomplete="name"></label><label>E-mail<input id="le" type="email" autocomplete="username" autocapitalize="none"></label><label>Senha<input id="ls" type="password" autocomplete="current-password"></label><p class="red" id="lerro" role="alert"></p><button class="pri" id="lb" type="submit" style="width:100%">Entrar</button><button type="button" id="ltroca" style="width:100%;margin-top:8px">Criar minha conta</button></form><p id="lcfg" hidden>Falta ligar o app ao banco de dados. Preencha o arquivo config.js.</p></div></div>
+<div id="login"><div><p class="big">BOM FRUTARIA</p><form id="lform"><h2 id="lt" style="margin:14px 0 0">Entrar</h2><label id="lnome" hidden>Seu nome<input id="ln" maxlength="60" autocomplete="name"></label><label>E-mail<input id="le" type="email" autocomplete="username" autocapitalize="none"></label><label>Senha<input id="ls" type="password" autocomplete="current-password"></label><p class="red" id="lerro" role="alert"></p><button class="pri" id="lb" type="submit" style="width:100%">Entrar</button><button type="button" id="ltroca" style="width:100%;margin-top:8px">Criar minha conta</button></form><p id="lcfg" hidden>Falta ligar o app ao banco de dados. Preencha o arquivo config.js.</p></div></div>
 <style>
-header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align-items:center}.hd img{width:116px;height:auto;flex:none}h1{font-size:24px;overflow-wrap:anywhere}#emp{background:var(--bg)}
+header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align-items:center}.hd svg{width:52px;flex:none}h1{font-size:32px;overflow-wrap:anywhere}#emp{background:var(--bg)}
 .day{display:flex;gap:8px;align-items:center;margin:16px 0}.day button{background:transparent;border-color:currentColor;width:48px;flex:none}.day b{flex:1;text-align:center}
 .bar{margin:10px 0}.bar div{display:flex;justify-content:space-between;gap:12px;font-weight:700}.bar i{display:block;height:16px;border-radius:4px;background:var(--btn);margin-top:3px;min-width:4px}
 .bar:first-child div{font:400 26px/1.1 "Lilita One","Arial Black",sans-serif}.bar:first-child i{height:30px}
 #msg{background:var(--fill);padding:12px 0;font-weight:700}
 </style>
 <header><div class="w"><div class="hd">
-<img src="logo.webp" alt="" width="640" height="331">
+<svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="#33190b" stroke-width="2" stroke-linejoin="round"><path d="M37 5q13 10 9 32l-8 1q3-17-4-29z" fill="#fff0a8"/><circle cx="17" cy="25" r="12" fill="#ff8a1f"/><path d="M34 18q-5-4-9 0-5 5-2 13 3 8 11 6 8 2 11-6 3-8-2-13-4-4-9 0z" fill="#c91f16"/><path d="M34 18q0-7 7-9 1 8-7 9z" fill="#4f9a2b"/><path d="M4 33h52l-4 24H8z" fill="#c98a4b"/><path d="M5 41h50M7 49h46" fill="none"/></g></svg>
 <h1 id="nome">BOM FRUTARIA</h1><button id="sair" hidden>Sair</button></div>
 <label id="lemp" hidden>Empresa<select id="emp"></select></label>
 <section id="rank"><div class="day"><button id="prev" aria-label="Dia anterior">‹</button><b id="dayname"></b><button id="next" aria-label="Próximo dia">›</button></div>
@@ -88,7 +88,7 @@ header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align
 <style>
 .seg{display:flex;gap:6px}.seg button{flex:1}.seg [aria-pressed=true]{background:var(--top)}.ln{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.ln>b{flex:none;white-space:nowrap}.seg button{padding-inline:4px}#rv{font-size:44px;text-align:center;margin:8px 0 0;overflow-wrap:anywhere}summary{font-weight:800;padding:14px 0;cursor:pointer}
 .ent{border-radius:12px;padding:12px;margin-top:8px;background:var(--fill);border:2px solid transparent}.ent.sim{border-color:var(--ok)}.ent.nao{border-color:var(--red)}
-.ent .t{display:flex;gap:12px;align-items:center}.ent .t>div{flex:1;overflow-wrap:anywhere}.sel{display:inline-flex;align-items:center;gap:6px;font-weight:800}.sel i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#3d6d5d;flex:none}.sel.sim{color:var(--ok)}.sel.sim i{background:#1c7a37}.sel.nao{color:var(--red)}.sel.nao i{background:#c91f16}
+.ent .t{display:flex;gap:12px;align-items:center}.ent .t>div{flex:1;overflow-wrap:anywhere}.sel{display:inline-flex;align-items:center;gap:6px;font-weight:800}.sel i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#76543f;flex:none}.sel.sim{color:var(--ok)}.sel.sim i{background:#1c7a37}.sel.nao{color:var(--red)}.sel.nao i{background:#c91f16}
 .ent .two{margin-top:10px;gap:8px}.ent .two button{padding-inline:6px}.ent [data-st=sim][aria-pressed=true]{background:#1c7a37;border-color:#1c7a37;color:#fff}.ent [data-st=nao][aria-pressed=true]{background:#c91f16;border-color:#c91f16;color:#fff}
 #lp h3{font-size:19px;margin:18px 0 2px}#lp .row{flex-wrap:nowrap}#lp .row .g{flex:1 1 0}#pb{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0;margin-bottom:-20px;gap:8px}
 .mg{border-radius:12px;background:var(--fill);padding:12px;margin-top:10px}.mg .cab{display:flex;gap:10px;align-items:center;justify-content:space-between}.mg .cab b{flex:1;overflow-wrap:anywhere}.mg .cab select{width:120px;flex:none}.mg .res{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:10px}.mg .res b{flex:none;font-size:20px;color:var(--ok);white-space:nowrap}.mg .res b.red{color:var(--red)}
@@ -98,7 +98,7 @@ header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align
 .gped{margin-top:18px;padding-bottom:18px;border-bottom:2px solid var(--line)}.gped h3{margin:0;font-size:18px}.gped .tt{margin:8px 0}
 .bhd{margin-top:16px}.bhd .ln{align-items:center}.bhd .ln span{flex:1}.bhd h3{margin:0 0 4px;font-size:16px}
 .hg{margin:18px 0 6px;font-size:16px;padding-bottom:4px;border-bottom:2px solid var(--line)}
-.nb{display:inline-block;min-width:20px;margin-left:4px;padding:1px 5px;border-radius:10px;background:#c9201b;color:#fff;font-style:normal;font-size:12px;line-height:18px;text-align:center}.avu{display:inline-block;background:#ffc424;color:#04523c;font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;margin-top:4px}.avx{background:#ffc424;color:#04523c;border-radius:10px;padding:10px 12px}
+.nb{display:inline-block;min-width:20px;margin-left:4px;padding:1px 5px;border-radius:10px;background:#c9201b;color:#fff;font-style:normal;font-size:12px;line-height:18px;text-align:center}.avu{display:inline-block;background:#ffc424;color:#33190d;font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;margin-top:4px}.avx{background:#ffc424;color:#33190d;border-radius:10px;padding:10px 12px}
 .sec{border-bottom:1px solid var(--line)}.sec>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 0;font-size:20px}.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'';flex:none;width:10px;height:10px;margin:0 8px 6px auto;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform .15s}.sec[open]>summary::after{transform:rotate(-135deg);margin-bottom:-6px}.sec .st small{display:block;font-size:14px;font-weight:400}.sec[open]{padding-bottom:20px}.sec.so{border:0}.sec.so>summary{display:none}
 .hv summary{padding:10px 0 4px;font-size:14px}.hv .ln{font-size:15px}
 .fal{flex:1 1 100%;background:var(--fill);border-radius:10px;padding:12px}.fal button{width:100%;margin-top:8px}
@@ -115,7 +115,7 @@ header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);z-index:2}nav .w{display:flex;gap:6px;padding-block:8px}
 nav button{flex:1;padding-inline:4px;border:0;min-height:52px}nav [aria-current=page]{background:var(--top)}nav .cinco{gap:2px}nav .cinco button{padding-inline:0;font-size:15px}
 #fgw button{width:100%;text-align:left;font-weight:400;border-width:0 0 1px;border-radius:0;background:transparent;padding:10px 0}#fgw [aria-pressed=true]{background:var(--fill);border-radius:10px;padding-inline:10px}
-#toast{position:fixed;bottom:80px;left:16px;right:16px;max-width:520px;margin:auto;background:#04523c;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:3}#toast button{flex:none;background:#ffc424;color:#04523c;border:0}
+#toast{position:fixed;bottom:80px;left:16px;right:16px;max-width:520px;margin:auto;background:#33190b;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:3}#toast button{flex:none;background:#ffc424;color:#33190b;border:0}
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(460px,calc(100vw - 24px));padding:20px;max-height:90vh;overflow:auto}dialog::backdrop{background:#0009}dialog h2{margin-top:0}
 .sai{display:flex;gap:6px;flex-wrap:wrap}.sai button:not(.pri){background:var(--fill)}
 </style>
