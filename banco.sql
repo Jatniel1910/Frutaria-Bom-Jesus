@@ -49,9 +49,9 @@ end $$;
 create or replace function privado.parte(c text, out f text, out t text) language plpgsql immutable set search_path='' as $$
 declare m text[];
 begin
-  if c in ('itens','dias','lanc','despesas') then f:='f1'; t:=c; return; end if;
+  if c in ('itens','dias','lanc','despesas','frango') then f:='f1'; t:=c; return; end if;
   if c in ('empresas','acessos','usuarios') then f:=''; t:=c; return; end if;
-  m := regexp_match(c,'^filiais/(f[2-5])/(itens|dias|lanc|despesas)$');
+  m := regexp_match(c,'^filiais/(f[2-5])/(itens|dias|lanc|despesas|frango)$');
   if m is null then raise exception 'caminho invalido'; end if;
   f:=m[1]; t:=m[2];
 end $$;
@@ -71,6 +71,7 @@ begin
   if p.t='empresas' then return query select d.id,d.dados from privado.docs d where d.colecao=c and privado.papel(u,d.id)<>''; return; end if;
   if p.t='despesas' then return; end if;
   pp := privado.papel(u,p.f); if pp='' then return; end if;
+  if p.t='frango' and pp<>'resp' then return; end if; -- frango: só administrador e responsável da empresa
   if p.t='dias' and pp in ('vendas','estoque','compras','ambos') then -- só o estoque, que põe o valor, recebe os preços das compras
     return query select d.id, jsonb_build_object('m',coalesce((select jsonb_object_agg(e.key,
       case when pp='estoque' and e.value->>'t' in ('c','p') then e.value
@@ -98,6 +99,15 @@ begin
   elsif p.t='lanc' then -- venda: só a própria pessoa, nem o administrador muda a de outra
     if i<>u or not (a or (pp in ('vendas','ambos') and exists(select 1 from privado.docs q where q.colecao='acessos' and q.id=u and q.dados->'l'->>p.f='true'))) then raise exception 'sem permissao'; end if;
     if modo='delete' then raise exception 'sem permissao'; end if;
+  elsif p.t='frango' then -- recebido (rv, rk em kg), devolvido (dv, dk em kg) e preço de venda do quilo (pv)
+    if not (a or pp='resp') then raise exception 'sem permissao'; end if;
+    if i !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or modo='update' then raise exception 'pedido invalido'; end if;
+    if modo='set' then
+      if exists(select 1 from jsonb_each(d) q where q.key not in ('rv','rk','dv','dk','pv','w','h') or (q.key in ('rv','rk','dv','dk','pv') and jsonb_typeof(q.value) not in ('number','null'))) then raise exception 'pedido invalido'; end if;
+      if coalesce((d->>'rv')::numeric,0)<=0 or coalesce((d->>'rk')::numeric,0)<=0 or coalesce((d->>'pv')::numeric,0)<=0 or coalesce((d->>'dv')::numeric,0)<0 or coalesce((d->>'dk')::numeric,0)<0
+        or coalesce((d->>'dv')::numeric,0)>(d->>'rv')::numeric or coalesce((d->>'dk')::numeric,0)>coalesce((d->>'rk')::numeric,0) then raise exception 'valor invalido'; end if;
+      d := d || jsonb_build_object('w',u,'h',to_char(now() at time zone 'America/Fortaleza','HH24:MI:SS'));
+    end if;
   elsif p.t='acessos' then
     if not a or i=u or privado.dono(i) then raise exception 'sem permissao'; end if;
     if privado.adm(i) and not privado.dono(u) then raise exception 'sem permissao'; end if;
