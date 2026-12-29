@@ -99,12 +99,12 @@ begin
   elsif p.t='lanc' then -- venda: só a própria pessoa, nem o administrador muda a de outra
     if i<>u or not (a or (pp in ('vendas','ambos') and exists(select 1 from privado.docs q where q.colecao='acessos' and q.id=u and q.dados->'l'->>p.f='true'))) then raise exception 'sem permissao'; end if;
     if modo='delete' then raise exception 'sem permissao'; end if;
-  elsif p.t='frango' then -- recebido (rv, rk em kg), devolvido (dv, dk em kg) e preço de venda do quilo (pv)
+  elsif p.t='frango' then -- recebido (rv, rk em kg) e devolvido (dv, dk em kg)
     if not (a or pp='resp') then raise exception 'sem permissao'; end if;
     if i !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or modo='update' then raise exception 'pedido invalido'; end if;
     if modo='set' then
-      if exists(select 1 from jsonb_each(d) q where q.key not in ('rv','rk','dv','dk','pv','w','h') or (q.key in ('rv','rk','dv','dk','pv') and jsonb_typeof(q.value) not in ('number','null'))) then raise exception 'pedido invalido'; end if;
-      if coalesce((d->>'rv')::numeric,0)<=0 or coalesce((d->>'rk')::numeric,0)<=0 or coalesce((d->>'pv')::numeric,0)<=0 or coalesce((d->>'dv')::numeric,0)<0 or coalesce((d->>'dk')::numeric,0)<0
+      if exists(select 1 from jsonb_each(d) q where q.key not in ('rv','rk','dv','dk','w','h') or (q.key in ('rv','rk','dv','dk') and jsonb_typeof(q.value) not in ('number','null'))) then raise exception 'pedido invalido'; end if;
+      if coalesce((d->>'rv')::numeric,0)<=0 or coalesce((d->>'rk')::numeric,0)<0 or coalesce((d->>'dv')::numeric,0)<0 or coalesce((d->>'dk')::numeric,0)<0
         or coalesce((d->>'dv')::numeric,0)>(d->>'rv')::numeric or coalesce((d->>'dk')::numeric,0)>coalesce((d->>'rk')::numeric,0) then raise exception 'valor invalido'; end if;
       d := d || jsonb_build_object('w',u,'h',to_char(now() at time zone 'America/Fortaleza','HH24:MI:SS'));
     end if;
