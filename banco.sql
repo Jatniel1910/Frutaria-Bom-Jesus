@@ -118,6 +118,12 @@ begin
       o := velho->'m'->k;
       if jsonb_typeof(x)<>'object' then raise exception 'sem permissao'; end if;
       x := x - 'vs' - 'vq' - 'vt' - 'hv';
+      -- mercadoria avulsa só entra na compra quando o administrador master aceita (ap)
+      if not privado.dono(u) then
+        if x ? 'ap' or (x ? 'av' and x->'av' is distinct from o->'av' and not (not a and pp='estoque' and o is null)) then raise exception 'sem permissao'; end if;
+        if o->>'av'='true' and o->>'t'='p' and coalesce(o->>'ap','')<>'sim' and exists(select 1 from jsonb_object_keys(x) q where q not in ('v','pk','x')) then raise exception 'sem permissao'; end if;
+      elsif x ? 'ap' and (o->>'av' is distinct from 'true' or coalesce(x->>'ap','') not in ('','sim','nao')) then raise exception 'pedido invalido';
+      end if;
       -- pk: peso médio de cada unidade, nos itens comprados por quilo
       if x ? 'pk' then
         if jsonb_typeof(x->'pk') not in ('number','null') or (jsonb_typeof(x->'pk')='number' and (x->>'pk')::numeric<=0) then raise exception 'sem permissao'; end if;
