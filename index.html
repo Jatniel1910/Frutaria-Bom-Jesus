@@ -20,7 +20,7 @@ input,select{width:100%}label{display:block;font-weight:700;font-size:14px;margi
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.red{color:var(--red);font-weight:800}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script>window.VERSAO="20261228212719"</script><script src="supabase.js"></script><script src="config.js?v=20261228212719"></script><script src="nuvem.js?v=20261228212719"></script></head><body>
+</style><script>window.VERSAO="20261228213212"</script><script src="supabase.js"></script><script src="config.js?v=20261228213212"></script><script src="nuvem.js?v=20261228213212"></script></head><body>
 <div id="nova" role="status" hidden style="position:sticky;top:0;z-index:8;background:#1c7a37;color:#fff;padding:10px 16px;font-weight:800;text-align:center">Tem uma versão nova do app. <button type="button" id="novab" style="background:#fff;color:#1c7a37;border:0;margin-left:8px">Atualizar</button></div>
 <style>#login{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--top);display:grid;place-items:center;padding:20px 16px}#login>div{background:var(--bg);border-radius:18px;padding:24px;width:min(400px,100%)}#login .big{font-size:32px}#sair{min-height:40px;font-size:14px;background:transparent;border-color:currentColor;flex:none;margin-left:auto}</style>
 <div id="login"><div><p class="big">BOM FRUTARIA</p><form id="lform"><h2 id="lt" style="margin:14px 0 0">Entrar</h2><label id="lnome" hidden>Seu nome<input id="ln" maxlength="60" autocomplete="name"></label><label>E-mail<input id="le" type="email" autocomplete="username" autocapitalize="none"></label><label>Senha<input id="ls" type="password" autocomplete="current-password"></label><p class="red" id="lerro" role="alert"></p><button class="pri" id="lb" type="submit" style="width:100%">Entrar</button><button type="button" id="ltroca" style="width:100%;margin-top:8px">Criar minha conta</button></form><p id="lcfg" hidden>Falta ligar o app ao banco de dados. Preencha o arquivo config.js.</p></div></div>
@@ -47,7 +47,7 @@ header{background:var(--top);padding:20px 0 24px}.hd{display:flex;gap:12px;align
 </div><h2 id="saih">O que saiu?</h2><p class="soft">Toque uma vez para cada saída. O estoque baixa na hora.</p>
 <input id="busca" type="search" placeholder="Buscar item" aria-label="Buscar item"><div id="lsai"></div>
 <div id="blv"><h2 id="vh">Venda do dia</h2><p class="soft" id="vi"></p><form id="fv"><div class="two"><label>Crédito (R$)<input id="vcr" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label>Débito (R$)<input id="vde" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label>Pix (R$)<input id="vpx" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label>Dinheiro (R$)<input id="ves" inputmode="decimal" autocomplete="off" placeholder="0,00"></label></div>
-<p class="big" style="font-size:26px;margin:14px 0" id="vt"></p><button class="pri" type="submit" id="vb" style="width:100%"></button></form><div id="vo"></div></div>
+<p class="big" style="font-size:26px;margin:14px 0" id="vt"></p><label>Saldo caixa (R$)<input id="vsc" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="soft" style="margin-bottom:14px">Valor deixado no caixa para troco. Não soma na venda.</p><button class="pri" type="submit" id="vb" style="width:100%"></button></form><div id="vo"></div></div>
 <details id="det"><summary>Ver evolução em 7 dias</summary><div class="adm"><h2>Venda</h2><div id="evov"></div></div>
 <h2>Itens que saíram</h2><p class="soft">Soma da menor medida de cada item.</p><div id="evo"></div></details><h2>Saídas do dia</h2><div id="lhoje"></div></section>
 
@@ -208,7 +208,7 @@ const hoje=()=>key(new Date()),sel=()=>dia||hoje();
 const msg=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
 const f=(it,u)=>u===it.base?1:+it[u]||0,meds=it=>['un','cx','sc','sa','fd'].filter(u=>f(it,u)>0);
 const lista=()=>Object.entries(itens).filter(([,i])=>!i.arq).sort((a,b)=>String(a[1].nome).localeCompare(String(b[1].nome),'pt-BR'));
-function movs(){const vp=veP();const r=[];for(const d of new Set([...Object.keys(dias),...Object.keys(over)])){const m={...(dias[d]||{})};for(const k in over[d]||{})m[k]={...m[k],...over[d][k]};for(const k in m)if(m[k]&&!m[k].x&&m[k].i&&m[k].t!=='v'){const o={...m[k],id:k,d},it=itens[o.i];if(!vp)delete o.v;const b=o.b||it?.b0;if(o.n==null){const x=it?f(it,o.u):0;o.n=x?o.q*x:0;o.fal=!x}else if(it&&b&&b!==it.base)o.n*=f(it,b)||1;r.push(o)}}if(adm)for(const w in lanc)for(const d in lanc[w].d||{}){const x=lanc[w].d[d];if(x)r.push({t:'v',i:'venda',id:'venda',w,d,n:0,h:String(x.h||''),cr:+x.cr||0,de:+x.de||0,px:+x.px||0,es:+x.es||0})}return r.sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h))}
+function movs(){const vp=veP();const r=[];for(const d of new Set([...Object.keys(dias),...Object.keys(over)])){const m={...(dias[d]||{})};for(const k in over[d]||{})m[k]={...m[k],...over[d][k]};for(const k in m)if(m[k]&&!m[k].x&&m[k].i&&m[k].t!=='v'){const o={...m[k],id:k,d},it=itens[o.i];if(!vp)delete o.v;const b=o.b||it?.b0;if(o.n==null){const x=it?f(it,o.u):0;o.n=x?o.q*x:0;o.fal=!x}else if(it&&b&&b!==it.base)o.n*=f(it,b)||1;r.push(o)}}if(adm)for(const w in lanc)for(const d in lanc[w].d||{}){const x=lanc[w].d[d];if(x)r.push({t:'v',i:'venda',id:'venda',w,d,n:0,h:String(x.h||''),cr:+x.cr||0,de:+x.de||0,px:+x.px||0,es:+x.es||0,sc:x.sc==null?null:+x.sc})}return r.sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h))}
 function toast(t,fn){$('tt').textContent=t;undo=fn;$('tu').hidden=!fn;$('toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>$('toast').hidden=true,5000)}
 
 // frango: só a compra e a devolução. Só administrador e responsável leem e gravam (o banco confere)
@@ -284,6 +284,7 @@ function draw(){
  const ln=(t,v,x='')=>`<div class="ln ${x}"><span>${t}</span><b>${v}</b></div>`,so=k=>P.reduce((t,m)=>t+(m.t==='v'?m[k]:0),0);
  $('rc').innerHTML=liq?`<p class="soft" style="text-align:center">${luc?'Lucro previsto, já sem a compra e as despesas fixas':'Sobra: venda menos a compra do que foi vendido'}</p>
 ${ln('Cartão de crédito',rs(so('cr')))}${ln('Cartão de débito',rs(so('de')))}${ln('Pix',rs(so('px')))}${ln('Dinheiro',rs(so('es')))}${ln('Total da venda',rs(V),'tt')}${ln('Compra do que foi vendido','− '+rs(C))}${ln('Lucro da mercadoria',rs(V-C),'tt')}${luc?ln(`Despesas fixas de ${N} ${N===1?'dia':'dias'}`,'− '+rs(D))+ln('Lucro final',rs(V-C-D),'tt fim')+ex+(DL.length?'':'<p class="red">Cadastre as despesas fixas abaixo para o lucro ficar certo.</p>'):''}${V>0&&!Object.keys(IT).length?'<p class="red">Nenhuma saída marcada neste período. Marque o que saiu para o app descontar a compra.</p>':''}${sem.size?`<p class="red">Sem preço de compra, não descontado: ${E([...sem].map(k=>itens[k]?.nome||'Item').join(', '))}</p>`:''}${merc(IT,sem,V)}`:'<p class="soft" style="text-align:center">Total vendido</p>';
+ {const B=P.filter(m=>m.t==='v'&&m.sc!=null),u=B[0]?.d;if(u)$('rc').insertAdjacentHTML('beforeend',`<div class="ln" style="background:var(--fill);padding:12px;border:0;margin-top:10px;border-radius:10px"><span><b>Saldo caixa</b><br><small>troco deixado em ${dt(u).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}, não soma na venda</small></span><b>${rs(B.filter(m=>m.d===u).reduce((t,m)=>t+m.sc,0))}</b></div>`)}
  $('ds').hidden=$('mt').hidden=!luc;
  if(luc){const H=dt(h),mk=h.slice(0,7),ult=new Date(H.getFullYear(),H.getMonth()+1,0).getDate(),M=all.filter(m=>m.d.startsWith(mk)),nm=H.toLocaleDateString('pt-BR',{month:'long'});
   $('mm').textContent=nm;if(metaV!==meta){metaV=meta;$('mv').value=meta===null?'':String(meta).replace('.',',')}
@@ -298,7 +299,7 @@ ${cp?`<p class="soft">Cada R$ 1,00 de estoque comprado precisa virar ${rs(al/cp)
  const vd=meu(s);$('blv').hidden=!lanca();$('vb').textContent=vd?'Salvar ajuste':'Salvar venda do dia';
  $('vi').textContent=(vd?`Você lançou${vd.h?' às '+String(vd.h).slice(0,5):''}. Para ajustar, mude os valores e salve. `:'')+(adm?'Só quem lançou pode ajustar. Os lançamentos de cada pessoa são somados.':'Só você pode ajustar. O administrador vê o que você lançar.');outros(all.filter(m=>m.t==='v'&&m.d===s));
 $('vh').textContent=eH?'Venda do dia':'Venda de '+dt(s).toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
- if(sujo!==s){sujo=null;for(const c of VC){const t=vd?.[c]?vd[c].toFixed(2).replace('.',','):'';if($('v'+c).value!==t)$('v'+c).value=t}}soma();
+ if(sujo!==s){sujo=null;for(const c of[...VC,'sc']){const t=vd?.[c]?vd[c].toFixed(2).replace('.',','):'';if($('v'+c).value!==t)$('v'+c).value=t}}soma();
  // compra
  const v=$('ci').value,op=L.map(([k,i])=>`<option value="${E(k)}">${E(i.nome)}</option>`).join('')||'<option value="">Cadastre um item primeiro</option>';
  if($('ci')._o!==op){$('ci')._o=op;$('ci').innerHTML=op;if(itens[v]&&!itens[v].arq)$('ci').value=v}medidas();
@@ -505,13 +506,13 @@ $('fd').onsubmit=async e=>{e.preventDefault();const nome=$('dn').value.trim(),v=
  $('dsv').disabled=true;if(await gdes(desp[de]?de:nid(),{nome,v})){de=null;$('dn').value=$('dv').value='';draw();toast('Despesa salva.')}$('dsv').disabled=false};
 $('rp').onclick=()=>anda(-1);$('rn').onclick=()=>anda(1);
 $('fv').oninput=()=>{sujo=sel();soma()};
-$('fv').onsubmit=e=>{e.preventDefault();const [cr,de,px,es]=VC.map(c=>num($('v'+c).value)??0);if([cr,de,px,es].some(Number.isNaN))return toast('Confira os valores da venda.');
+$('fv').onsubmit=e=>{e.preventDefault();const [cr,de,px,es]=VC.map(c=>num($('v'+c).value)??0);const sc=num($('vsc').value);if([cr,de,px,es,sc].some(Number.isNaN))return toast('Confira os valores da venda.');
  const s=sel(),ant=meu(s);if(!ok||!lanca())return toast('Espere os dados carregarem.');if(!uid)return toast('Entre para lançar.');
- gravaV(s,{cr,de,px,es,h:new Date().toTimeString().slice(0,8)}).then(b=>{if(b)toast((ant?'Venda ajustada: ':'Venda salva: ')+rs(cr+de+px+es),()=>gravaV(s,ant&&{px:0,...ant}))})};
+ gravaV(s,{cr,de,px,es,sc,h:new Date().toTimeString().slice(0,8)}).then(b=>{if(b)toast((ant?'Venda ajustada: ':'Venda salva: ')+rs(cr+de+px+es),()=>gravaV(s,ant&&{px:0,sc:null,...ant}))})};
 // cada pessoa grava somente no próprio documento
 async function gravaV(d,x){const D=db.doc(C('lanc')+'/'+uid);lp++;$('vb').disabled=true;try{if((await D.get()).exists)await D.update({d:{[d]:x}});else await D.set({d:{[d]:x}});lanc={...lanc,[uid]:{d:{...lanc[uid]?.d,[d]:x}}};if(sujo===d)sujo=null;return true}catch(e){toast('Não foi possível salvar. Confira a internet e tente de novo.')}finally{lp--;$('vb').disabled=false;draw()}}
 function outros(L){const O=adm?L.filter(m=>m.w!==uid):[],T=L.reduce((a,m)=>a+m.cr+m.de+m.px+m.es,0);
- $('vo').innerHTML=O.length?`<h2>Lançado por outras pessoas</h2>${O.map(m=>`<div class="row"><div class="g"><b>${E(nomes[m.w]||'Pessoa sem nome')}</b><br><small>Crédito ${rs(m.cr)}, débito ${rs(m.de)}, Pix ${rs(m.px)}, dinheiro ${rs(m.es)}</small><br><small>Só essa pessoa pode ajustar</small></div><b>${rs(m.cr+m.de+m.px+m.es)}</b></div>`).join('')}<p class="big" style="font-size:24px;margin:14px 0">Total de todos ${rs(T)}</p>`:'';
+ $('vo').innerHTML=O.length?`<h2>Lançado por outras pessoas</h2>${O.map(m=>`<div class="row"><div class="g"><b>${E(nomes[m.w]||'Pessoa sem nome')}</b><br><small>Crédito ${rs(m.cr)}, débito ${rs(m.de)}, Pix ${rs(m.px)}, dinheiro ${rs(m.es)}${m.sc==null?'':`<br>Saldo caixa ${rs(m.sc)}`}</small><br><small>Só essa pessoa pode ajustar</small></div><b>${rs(m.cr+m.de+m.px+m.es)}</b></div>`).join('')}<p class="big" style="font-size:24px;margin:14px 0">Total de todos ${rs(T)}</p>`:'';
  const f=O.map(m=>m.w).filter(w=>!(w in nomes));if(f.length){for(const w of f)nomes[w]='';usr.profiles(f).then(p=>{for(const w of f)nomes[w]=p[w]?.name||'';draw()})}}
 $('ib').onchange=base;$('ci').onchange=medidas;$('cu').onchange=$('cq').oninput=$('cv').oninput=conta;$('busca').oninput=draw;
 $('prev').onclick=()=>{const d=dt(sel());d.setDate(d.getDate()-1);dia=key(d);draw()};
@@ -601,9 +602,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 let ult=hoje();setInterval(()=>{if(ult!==hoje()){ult=hoje();draw()}},30000);
 
-const campos=['ci','cu','cq','cv','busca','in','ib','icx','isc','isa','ifd','im','ie','vcr','vde','vpx','ves','dn','dv','mv','en','fn','fu','npn','npq','npu'];let volta=null;
+const campos=['ci','cu','cq','cv','busca','in','ib','icx','isc','isa','ifd','im','ie','vcr','vde','vpx','ves','vsc','dn','dv','mv','en','fn','fu','npn','npq','npu'];let volta=null;
 window.claude?.hot?.snapshot?.(()=>({emp,ee,edl,tab,cart,dia,sujo,rm,rd,de,edit,dlg:$('dlg').open,c:campos.map(i=>$(i).value)}));
-function repoe(){const s=volta;volta=null;if(!s?.c)return;ee=s.ee||null;edl=!!s.edl;dia=s.dia||null;sujo=s.sujo||null;rm=s.rm||'s';rd=s.rd||null;de=s.de||null;vai(s.tab||'saida');if(s.dlg&&adm)abre(s.edit);campos.forEach((i,n)=>{$(i).value=s.c[n];if(i==='ci')medidas()});if(!sujo)VC.forEach(c=>$('v'+c).value='');base();draw()}
+function repoe(){const s=volta;volta=null;if(!s?.c)return;ee=s.ee||null;edl=!!s.edl;dia=s.dia||null;sujo=s.sujo||null;rm=s.rm||'s';rd=s.rd||null;de=s.de||null;vai(s.tab||'saida');if(s.dlg&&adm)abre(s.edit);campos.forEach((i,n)=>{$(i).value=s.c[n];if(i==='ci')medidas()});if(!sujo)[...VC,'sc'].forEach(c=>$('v'+c).value='');base();draw()}
 let subs=[],tm;try{carts=JSON.parse(localStorage.carts||'{}')||{}}catch(e){}
 const espera=()=>{clearTimeout(tm);tm=setTimeout(()=>msg('Ainda sem conexão com os dados. Confira a internet.'),10000)};
 const err=()=>{clearTimeout(tm);ok=false;msg('A conexão com os dados caiu. Feche e abra o app de novo.');draw()};
