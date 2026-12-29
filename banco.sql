@@ -87,7 +87,7 @@ create or replace function privado.ultimo_preco(c text, item text, medida text) 
     order by q.id desc, e.value->>'h' desc limit 1),'null'::jsonb) $$;
 
 create or replace function public.gravar(c text, i text, modo text, d jsonb) returns void language plpgsql security definer set search_path='' as $$
-declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; hoje text := to_char(now() at time zone 'America/Fortaleza','YYYY-MM-DD'); k text; x jsonb; o jsonb;
+declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; hoje text := to_char(now() at time zone 'America/Fortaleza','YYYY-MM-DD'); k text; x jsonb; o jsonb; avulso boolean;
 begin
   if u is null then raise exception 'sem login'; end if;
   if i !~ '^[A-Za-z0-9_-]{1,120}$' then raise exception 'caminho invalido'; end if;
@@ -123,7 +123,19 @@ begin
         if jsonb_typeof(x->'pk') not in ('number','null') or (jsonb_typeof(x->'pk')='number' and (x->>'pk')::numeric<=0) then raise exception 'sem permissao'; end if;
         if privado.travado(o) and coalesce(x->'pk','null') is distinct from coalesce(o->'pk','null') and not privado.dono(u) and pp not in ('compras','ambos') then raise exception 'valor travado'; end if;
       end if;
-      if not a then
+      -- mercadoria avulsa: quem recebe o pedido inclui o que mandou a mais, num dia que já tem pedido
+      avulso := not a and pp='estoque' and o is null and x->>'t'='p';
+      if avulso then
+        if velho is null or not exists(select 1 from jsonb_each(velho->'m') e where e.value->>'t' in ('c','p') and coalesce(e.value->>'x','')<>'true')
+          or exists(select 1 from jsonb_object_keys(x) q where q not in ('t','i','q','u','n','b','h','w','st','gr','av','nm'))
+          or x->'av' is distinct from 'true'::jsonb or jsonb_typeof(x->'q') is distinct from 'number' or jsonb_typeof(x->'i') is distinct from 'string' or coalesce(x->>'st','')<>''
+          or coalesce(x->>'u','') not in ('cx','sc','sa','fd','un') or length(x->>'i')>120 or length(coalesce(x->>'nm',''))>60 or length(coalesce(x->>'gr',''))>160
+          or coalesce(jsonb_typeof(x->'n'),'null') not in ('number','null') then raise exception 'sem permissao'; end if;
+        if (x->>'q')::numeric<=0 then raise exception 'sem permissao'; end if;
+        x := x || jsonb_build_object('w',u,'h',to_char(now() at time zone 'America/Fortaleza','HH24:MI:SS'));
+      elsif not a and pp='estoque' and x='{"x":true}'::jsonb and o->>'t'='p' and o->>'av'='true' and o->>'w'=u and not privado.travado(o) then
+        null; -- desiste da avulsa que ele mesmo incluiu, antes de salvar o valor
+      elsif not a then
         if pp in ('resp','estoque') and (o is null or o->>'t' not in ('c','p') or coalesce(o->>'x','')='true' or exists(select 1 from jsonb_object_keys(x) q where q not in ('v','pk')) or jsonb_typeof(x->'v') is distinct from 'number') then raise exception 'sem permissao'; end if;
         if pp='vendas' and (coalesce(o->>'t','s')<>'s' or coalesce(x->>'t',o->>'t','')<>'s') then raise exception 'sem permissao'; end if;
         if pp='compras' then
@@ -134,7 +146,7 @@ begin
         end if;
         if pp='ambos' and (coalesce(o->>'t','s') not in ('s','c','p') or coalesce(x->>'t',o->>'t','') not in ('s','c','p')) then raise exception 'sem permissao'; end if;
       end if;
-      if not a and pp in ('compras','ambos') then
+      if not a and (pp in ('compras','ambos') or avulso) then
         -- quem compra não define preço: o item novo recebe, como sugestão, o último valor pago na mesma medida
         x := x - 'v' - 'pk';
         if coalesce(x->>'t',o->>'t','') in ('c','p') and (o is null or (x ? 'u' and x->>'u' is distinct from o->>'u')) then
