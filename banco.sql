@@ -87,7 +87,7 @@ create or replace function privado.ultimo_preco(c text, item text, medida text) 
     order by q.id desc, e.value->>'h' desc limit 1),'null'::jsonb) $$;
 
 create or replace function public.gravar(c text, i text, modo text, d jsonb) returns void language plpgsql security definer set search_path='' as $$
-declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; hoje text := to_char(now() at time zone 'America/Fortaleza','YYYY-MM-DD'); k text; x jsonb; o jsonb; avulso boolean;
+declare u text := privado.eu(); p record; a boolean; pp text; velho jsonb; novo jsonb; hoje text := to_char(now() at time zone 'America/Fortaleza','YYYY-MM-DD'); k text; x jsonb; o jsonb; avulso boolean; res jsonb; corte text := to_char((now() - interval '10 minutes') at time zone 'America/Fortaleza','YYYY-MM-DD');
 begin
   if u is null then raise exception 'sem login'; end if;
   if i !~ '^[A-Za-z0-9_-]{1,120}$' then raise exception 'caminho invalido'; end if;
@@ -118,6 +118,15 @@ begin
       o := velho->'m'->k;
       if jsonb_typeof(x)<>'object' then raise exception 'sem permissao'; end if;
       x := x - 'vs' - 'vq' - 'vt' - 'hv';
+      -- dia encerrado: o que já foi conferido num dia anterior só muda com o administrador master
+      -- (quem põe valor ainda pode informar o que ficou sem valor)
+      if not privado.dono(u) then
+        res := coalesce(o,'{}'::jsonb) || x;
+        if o->>'t' in ('c','p') and (o->>'t'='c' or o->>'st'='nao') and coalesce(nullif(o->>'g',''),i)<corte then
+          if exists(select 1 from jsonb_object_keys(x) q where q not in ('v','pk')) then raise exception 'dia encerrado'; end if;
+        elsif (res->>'t'='c' or (res->>'t'='p' and res->>'st'='nao')) and coalesce(nullif(res->>'g',''),i)<corte then raise exception 'dia encerrado';
+        end if;
+      end if;
       -- mercadoria avulsa só entra na compra quando o administrador master aceita (ap)
       if not privado.dono(u) then
         if x ? 'ap' or (x ? 'av' and x->'av' is distinct from o->'av' and not (not a and pp='estoque' and o is null)) then raise exception 'sem permissao'; end if;
@@ -174,7 +183,7 @@ begin
       d := jsonb_set(d,array['m',k],x);
     end loop;
     if not a and not (d ? 'm') then raise exception 'sem permissao'; end if;
-  elsif p.t='dias' then if not a then raise exception 'sem permissao'; end if;
+  elsif p.t='dias' then if not privado.dono(u) then raise exception 'sem permissao'; end if;
   elsif not a then raise exception 'sem permissao'; end if;
   if modo='delete' then delete from privado.docs where colecao=c and id=i;
   else
